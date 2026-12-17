@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>바코드 스캔</title>
+<style>
+html,body{margin:0;height:100%;background:#000;color:#fff;font-family:system-ui,sans-serif;overflow:hidden}
+video{position:fixed;inset:0;width:100%;height:100%;object-fit:cover}
+.frame{position:fixed;left:8%;right:8%;top:35%;height:22%;border:3px solid #06c167;border-radius:12px;box-shadow:0 0 0 100vmax #0006}
+.msg{position:fixed;top:0;left:0;right:0;padding:18px;text-align:center;font-size:17px;background:#0008}
+.cancel{position:fixed;bottom:30px;left:50%;transform:translateX(-50%);padding:13px 34px;border:0;border-radius:24px;background:#fff;color:#222;font-size:17px}
+</style></head><body>
+<video id="v" playsinline muted></video>
+<div class="frame"></div>
+<div class="msg" id="msg">바코드를 초록 상자 안에 맞춰 주세요</div>
+<button class="cancel" onclick="finish('')">취소</button>
+<script>
+const msg=document.getElementById('msg'),v=document.getElementById('v');
+let stream=null,done=false;
+function finish(code){
+  if(done)return;done=true;
+  if(stream)stream.getTracks().forEach(t=>t.stop());
+  if(code){
+    if(navigator.vibrate)navigator.vibrate(120);
+    if(window.opener)window.opener.postMessage({type:'barcode',code:code},'*');
+  }
+  window.close();
+  // 창이 안 닫히는 경우를 대비
+  setTimeout(()=>{if(code)msg.textContent='인식됨: '+code+' (뒤로 가기를 눌러 주세요)'},300);
+}
+async function start(){
+  if(!('BarcodeDetector' in window)){msg.textContent='이 기기는 바코드 스캔을 지원하지 않아요';return}
+  try{
+    stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720}}});
+  }catch(e){msg.textContent='카메라 권한을 허용해 주세요';return}
+  v.srcObject=stream;await v.play();
+  try{const t=stream.getVideoTracks()[0];await t.applyConstraints({advanced:[{focusMode:'continuous'}]})}catch(e){}
+  const det=new BarcodeDetector({formats:['ean_13','ean_8','upc_a','upc_e','code_128']});
+  const loop=async()=>{
+    if(done)return;
+    try{const r=await det.detect(v);if(r.length){finish(r[0].rawValue);return}}catch(e){}
+    setTimeout(loop,150);
+  };loop();
+}
+start();
+</script></body></html>
