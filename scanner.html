@@ -12,6 +12,7 @@ video{position:fixed;inset:0;width:100%;height:100%;object-fit:cover}
 .ctl button{padding:13px 20px;border:0;border-radius:24px;background:#fff;color:#222;font-size:18px}
 .ctl .z{width:52px;height:52px;border-radius:26px;padding:0;font-size:24px;font-weight:700}
 #zv{min-width:44px;text-align:center;font-size:16px}
+.ctl .shot{background:#06c167;color:#fff;font-weight:700}
 </style></head><body>
 <video id="v" playsinline muted></video>
 <div class="frame"></div>
@@ -20,11 +21,18 @@ video{position:fixed;inset:0;width:100%;height:100%;object-fit:cover}
 <div class="ctl">
   <button class="z" onclick="zoom(-0.5)">−</button><span id="zv">1x</span><button class="z" onclick="zoom(0.5)">+</button>
   <button class="z" id="tb" style="display:none" onclick="torch()">💡</button>
+  <button class="shot" id="shot" style="display:none" onclick="shoot()">📸 촬영</button>
   <button onclick="finish('')">취소</button>
 </div>
 <script>
 const msg=document.getElementById('msg'),v=document.getElementById('v'),zv=document.getElementById('zv'),
       st=document.getElementById('st'),tb=document.getElementById('tb');
+const PHOTO=new URLSearchParams(location.search).get('mode')==='photo';   // ?mode=photo 이면 사진 촬영 모드
+if(PHOTO){
+  document.querySelector('.frame').style.display='none';
+  document.getElementById('shot').style.display='block';
+  document.getElementById('msg').innerHTML='상품이 잘 보이게 맞추고 촬영을 눌러 주세요<br><small>흐리면 화면을 톡 터치</small>';
+}
 let stream=null,track=null,done=false,zmin=1,zmax=1,zcur=1,hasZoom=false,hasTorch=false,torchOn=false,
     canContinuous=false,lastFocus=0,focusTimer=null;
 
@@ -74,6 +82,22 @@ async function zoom(d){
   if(d)refocus(); // 줌을 바꾸면 초점이 풀리는 기기가 많아서 다시 맞춤
 }
 
+// 사진 촬영: 화면의 현재 모습을 작게 줄여서 index 화면으로 보냄 (카메라 앱을 쓰지 않아 메모리를 적게 씀)
+function shoot(){
+  if(done||!v.videoWidth)return;
+  const k=Math.min(1,720/Math.max(v.videoWidth,v.videoHeight));
+  const W=Math.round(v.videoWidth*k),H=Math.round(v.videoHeight*k);
+  const c=document.createElement('canvas');c.width=W;c.height=H;
+  c.getContext('2d').drawImage(v,0,0,W,H);
+  const data=c.toDataURL('image/jpeg',0.65);
+  done=true;clearTimeout(focusTimer);
+  if(stream)stream.getTracks().forEach(t=>t.stop());
+  if(navigator.vibrate)navigator.vibrate(80);
+  if(window.opener)window.opener.postMessage({type:'photo',data:data},'*');
+  window.close();
+  setTimeout(()=>{msg.textContent='촬영됨 (뒤로 가기를 눌러 주세요)'},300);
+}
+
 async function torch(){
   if(!hasTorch)return;
   torchOn=!torchOn;
@@ -82,7 +106,7 @@ async function torch(){
 }
 
 async function start(){
-  if(!('BarcodeDetector' in window)){msg.textContent='이 기기는 바코드 스캔을 지원하지 않아요';return}
+  if(!PHOTO&&!('BarcodeDetector' in window)){msg.textContent='이 기기는 바코드 스캔을 지원하지 않아요';return}
   try{
     stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080},frameRate:{ideal:30}}});
   }catch(e){msg.textContent='카메라 권한을 허용해 주세요';return}
@@ -94,12 +118,13 @@ async function start(){
   if(cap.torch){hasTorch=true;tb.style.display='block'}
   if(cap.zoom){
     hasZoom=true;zmin=cap.zoom.min;zmax=cap.zoom.max;
-    zcur=Math.min(zmax,Math.max(zmin,2.5));
+    zcur=Math.min(zmax,Math.max(zmin,PHOTO?1:2.5));
     await zoom(0);
   }else{zv.textContent='-'}
   status();
   setTimeout(refocus,400);
 
+  if(PHOTO)return;   // 사진 모드는 바코드 인식을 하지 않음
   const det=new BarcodeDetector({formats:['ean_13','ean_8','upc_a','upc_e','code_128']});
   const loop=async()=>{
     if(done)return;
