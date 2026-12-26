@@ -7,20 +7,30 @@ html,body{margin:0;height:100%;background:#000;color:#fff;font-family:system-ui,
 video{position:fixed;inset:0;width:100%;height:100%;object-fit:cover}
 .frame{position:fixed;left:8%;right:8%;top:35%;height:22%;border:3px solid #06c167;border-radius:12px;box-shadow:0 0 0 100vmax #0006;pointer-events:none}
 .msg{position:fixed;top:0;left:0;right:0;padding:18px;text-align:center;font-size:17px;background:#0008;pointer-events:none}
-.ctl{position:fixed;bottom:30px;left:0;right:0;display:flex;justify-content:center;align-items:center;gap:14px}
-.ctl button{padding:13px 22px;border:0;border-radius:24px;background:#fff;color:#222;font-size:18px}
-.ctl .z{width:54px;height:54px;border-radius:27px;padding:0;font-size:26px;font-weight:700}
+.st{position:fixed;left:0;right:0;bottom:96px;text-align:center;font-size:12px;color:#fffa;pointer-events:none}
+.ctl{position:fixed;bottom:30px;left:0;right:0;display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:10px}
+.ctl button{padding:13px 20px;border:0;border-radius:24px;background:#fff;color:#222;font-size:18px}
+.ctl .z{width:52px;height:52px;border-radius:26px;padding:0;font-size:24px;font-weight:700}
 #zv{min-width:44px;text-align:center;font-size:16px}
 </style></head><body>
 <video id="v" playsinline muted></video>
 <div class="frame"></div>
-<div class="msg" id="msg">바코드를 초록 상자 안에 맞춰 주세요<br><small>흐리면 화면을 톡 터치 · 확대(+)하고 폰을 멀리</small></div>
-<div class="ctl"><button class="z" onclick="zoom(-0.5)">−</button><span id="zv">1x</span><button class="z" onclick="zoom(0.5)">+</button><button onclick="finish('')">취소</button></div>
+<div class="msg" id="msg">바코드를 초록 상자 안에 맞춰 주세요<br><small>흐리면 폰을 15cm쯤 떼고 화면을 톡 터치 · 크기가 작으면 확대(+)</small></div>
+<div class="st" id="st"></div>
+<div class="ctl">
+  <button class="z" onclick="zoom(-0.5)">−</button><span id="zv">1x</span><button class="z" onclick="zoom(0.5)">+</button>
+  <button class="z" id="tb" style="display:none" onclick="torch()">💡</button>
+  <button onclick="finish('')">취소</button>
+</div>
 <script>
-const msg=document.getElementById('msg'),v=document.getElementById('v'),zv=document.getElementById('zv');
-let stream=null,track=null,done=false,zmin=1,zmax=1,zcur=1,hasZoom=false;
+const msg=document.getElementById('msg'),v=document.getElementById('v'),zv=document.getElementById('zv'),
+      st=document.getElementById('st'),tb=document.getElementById('tb');
+let stream=null,track=null,done=false,zmin=1,zmax=1,zcur=1,hasZoom=false,hasTorch=false,torchOn=false,
+    canContinuous=false,lastFocus=0,focusTimer=null;
+
 function finish(code){
   if(done)return;done=true;
+  clearTimeout(focusTimer);
   if(stream)stream.getTracks().forEach(t=>t.stop());
   if(code){
     if(navigator.vibrate)navigator.vibrate(120);
@@ -29,35 +39,73 @@ function finish(code){
   window.close();
   setTimeout(()=>{if(code)msg.textContent='인식됨: '+code+' (뒤로 가기를 눌러 주세요)'},300);
 }
+
+// 화면 아래 작은 글씨: 실제 적용된 해상도·초점·줌 (흐릴 때 원인 확인용)
+function status(){
+  if(!track)return;
+  const s=track.getSettings?track.getSettings():{};
+  st.textContent=[
+    s.width&&s.height?s.width+'×'+s.height:'',
+    canContinuous?'연속초점':'초점 제어불가',
+    hasZoom?'줌 '+(Math.round(zcur*10)/10)+'x':''
+  ].filter(Boolean).join(' · ');
+}
+
+// 초점 다시 잡기: 한 번 맞추고(single-shot) 곧바로 연속 초점으로 복귀
+async function refocus(){
+  if(!track||done)return;
+  lastFocus=Date.now();
+  clearTimeout(focusTimer);
+  try{
+    await track.applyConstraints({advanced:[{focusMode:'single-shot'}]});
+    focusTimer=setTimeout(()=>track.applyConstraints({advanced:[{focusMode:'continuous'}]}).catch(()=>{}),1000);
+  }catch(e){
+    try{await track.applyConstraints({advanced:[{focusMode:'continuous'}]})}catch(e2){}
+  }
+}
+v.addEventListener('click',refocus);
+
 async function zoom(d){
   if(!hasZoom)return;
   zcur=Math.min(zmax,Math.max(zmin,zcur+d));
   try{await track.applyConstraints({advanced:[{zoom:zcur}]})}catch(e){}
   zv.textContent=(Math.round(zcur*10)/10)+'x';
+  status();
+  if(d)refocus(); // 줌을 바꾸면 초점이 풀리는 기기가 많아서 다시 맞춤
 }
-async function refocus(){
-  if(!track)return;
-  try{
-    await track.applyConstraints({advanced:[{focusMode:'single-shot'}]});
-    setTimeout(()=>track.applyConstraints({advanced:[{focusMode:'continuous'}]}).catch(()=>{}),1200);
-  }catch(e){try{await track.applyConstraints({advanced:[{focusMode:'continuous'}]})}catch(e2){}}
+
+async function torch(){
+  if(!hasTorch)return;
+  torchOn=!torchOn;
+  try{await track.applyConstraints({advanced:[{torch:torchOn}]})}catch(e){torchOn=!torchOn}
+  tb.style.background=torchOn?'#ffe082':'#fff';
 }
-v.addEventListener('click',refocus);
+
 async function start(){
   if(!('BarcodeDetector' in window)){msg.textContent='이 기기는 바코드 스캔을 지원하지 않아요';return}
   try{
-    stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}}});
+    stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080},frameRate:{ideal:30}}});
   }catch(e){msg.textContent='카메라 권한을 허용해 주세요';return}
   track=stream.getVideoTracks()[0];
   v.srcObject=stream;await v.play();
-  try{await track.applyConstraints({advanced:[{focusMode:'continuous'}]})}catch(e){}
   const cap=track.getCapabilities?track.getCapabilities():{};
-  if(cap.zoom){hasZoom=true;zmin=cap.zoom.min;zmax=cap.zoom.max;zcur=Math.min(zmax,Math.max(zmin,2));await zoom(0)}
-  else{zv.textContent='-'}
+  canContinuous=!!(cap.focusMode&&cap.focusMode.includes('continuous'));
+  if(canContinuous){try{await track.applyConstraints({advanced:[{focusMode:'continuous'}]})}catch(e){}}
+  if(cap.torch){hasTorch=true;tb.style.display='block'}
+  if(cap.zoom){
+    hasZoom=true;zmin=cap.zoom.min;zmax=cap.zoom.max;
+    zcur=Math.min(zmax,Math.max(zmin,2.5));
+    await zoom(0);
+  }else{zv.textContent='-'}
+  status();
+  setTimeout(refocus,400);
+
   const det=new BarcodeDetector({formats:['ean_13','ean_8','upc_a','upc_e','code_128']});
   const loop=async()=>{
     if(done)return;
     try{const r=await det.detect(v);if(r.length){finish(r[0].rawValue);return}}catch(e){}
+    // 3.5초 동안 인식이 안 되면 자동으로 초점을 다시 잡음
+    if(Date.now()-lastFocus>3500)refocus();
     setTimeout(loop,120);
   };loop();
 }
