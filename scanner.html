@@ -1,609 +1,138 @@
 <!DOCTYPE html>
-<html lang="ko"><head><base target="_top"><meta charset="utf-8">
+<html lang="ko"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/jsbarcode/3.12.3/JsBarcode.all.min.js"></script>
+<title>바코드 스캔</title>
 <style>
-*{box-sizing:border-box}body{margin:0;font-family:system-ui,sans-serif;background:#f4f5f7;color:#222}
-header{background:#06c167;color:#fff;padding:12px 14px;display:flex;align-items:center;gap:6px;position:sticky;top:0;z-index:5}
-header b{flex:1;font-size:16px}header button{background:#ffffff33;color:#fff;border:0;border-radius:8px;padding:7px 9px;font-size:13px}
-.bar{padding:8px 12px;background:#fff;position:sticky;top:50px;z-index:4;border-bottom:1px solid #ddd}
-.bar input{width:100%;padding:9px;border:1px solid #ccc;border-radius:8px;font-size:15px}
-.chips{display:flex;gap:6px;overflow-x:auto;margin-bottom:6px}.chip{white-space:nowrap;padding:6px 12px;border-radius:16px;border:1px solid #bbb;background:#fff;font-size:13px}
-.chip.on{background:#06c167;color:#fff;border-color:#06c167}
-.chip.hot{border-color:#f57c00;color:#e65100;font-weight:700}.chip.hot.on{background:#f57c00;color:#fff}
-.chip.exp{border-color:#d32f2f;color:#d32f2f;font-weight:700}.chip.exp.on{background:#d32f2f;color:#fff}
-.chip.pog{border-color:#1976d2;color:#1976d2;font-weight:700}.chip.pog.on{background:#1976d2;color:#fff}
-.chip.tool{background:#f1f3f5;border-color:#d0d5da;color:#333}
-.card{display:flex;gap:10px;background:#fff;margin:8px 10px;padding:10px;border-radius:10px;box-shadow:0 1px 3px #0002;position:relative}
-.card.imm{border-left:5px solid #f57c00;background:#fff8f0}.card.exp{border-left:5px solid #d32f2f;background:#fff5f5}
-.card img{width:70px;height:70px;object-fit:cover;border-radius:6px;background:#eee;flex:none}
-.info{flex:1;min-width:0;font-size:14px;line-height:1.45;padding-right:26px}.nm{font-weight:700;font-size:15px}
-.dd{font-weight:700}.bad{color:#d32f2f}.soon{color:#e65100}.nod{color:#8e24aa}.warn{color:#e53935}.ok{color:#2e7d32}
-.tag{display:inline-block;padding:1px 7px;border-radius:10px;font-size:12px;color:#fff;margin-left:4px}.t1{background:#f57c00}.t2{background:#d32f2f}.t3{background:#1976d2}.t4{background:#8e24aa}
-.sub{color:#777;font-size:12px}.who{color:#06915a;font-size:12px}
-.card input[type=checkbox]{width:22px;height:22px;position:absolute;right:10px;top:10px}
-.edit{position:absolute;right:10px;bottom:8px;border:1px solid #06c167;color:#06c167;background:#fff;border-radius:6px;padding:3px 9px;font-size:13px}
-.fab{position:fixed;right:16px;bottom:70px;width:56px;height:56px;border-radius:28px;background:#06c167;color:#fff;font-size:32px;border:0;box-shadow:0 2px 6px #0004}
-.foot{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid #ddd;padding:8px;display:flex;gap:6px}
-.foot select{flex:1;padding:9px;border-radius:8px}.foot button{padding:9px 14px;border:0;border-radius:8px;background:#06c167;color:#fff}
-.foot .del{background:#d32f2f;margin-left:auto}
-.modal{display:none;position:fixed;inset:0;background:#0007;z-index:10;align-items:flex-end}
-.modal.show{display:flex}.sheet{background:#fff;width:100%;max-height:94vh;overflow:auto;border-radius:16px 16px 0 0;padding:16px}
-.sheet label{display:block;font-size:13px;color:#555;margin-top:8px}
-.sheet input,.sheet select{width:100%;padding:10px;border:1px solid #ccc;border-radius:8px;font-size:16px}
-.sheet label.ck2{display:flex;align-items:center;gap:8px;font-size:16px;color:#1976d2;font-weight:700;margin-top:12px}
-.sheet label.ck2 input{width:22px;height:22px}
-.row{display:flex;gap:8px}.row>*{flex:1}.btns{display:flex;gap:8px;margin-top:14px}.btns button{flex:1;padding:12px;border:0;border-radius:8px;font-size:16px}
-.pri{background:#06c167;color:#fff}.sec{background:#ddd}
-#prev{width:90px;height:90px;object-fit:cover;border-radius:8px;margin-top:6px;display:none}
-#dtmsg{font-size:14px;margin-top:4px;font-weight:700}
-#toast{position:fixed;left:50%;bottom:120px;transform:translateX(-50%);background:#222d;color:#fff;padding:10px 16px;border-radius:20px;font-size:14px;z-index:30;display:none}
-#login{padding:40px 24px}#login input{width:100%;padding:12px;margin:6px 0;font-size:16px;border:1px solid #ccc;border-radius:8px}
-#login button{width:100%;padding:13px;background:#06c167;color:#fff;border:0;border-radius:8px;font-size:17px;margin-top:8px}
-#app{display:none;padding-bottom:130px}.empty{text-align:center;color:#888;padding:40px}
-.th{display:flex;flex-direction:column;gap:5px;flex:none;width:70px}
-.bcb{width:70px;padding:5px 0;font-size:12px;border:1px solid #444;background:#fff;color:#222;border-radius:6px}
-.urow{display:flex;align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid #eee}
-.urow>div{flex:1;min-width:0}
-.urow button{flex:none;border:1px solid #06c167;color:#06c167;background:#fff;border-radius:6px;padding:5px 12px;font-size:14px}
+html,body{margin:0;height:100%;background:#000;color:#fff;font-family:system-ui,sans-serif;overflow:hidden}
+video{position:fixed;inset:0;width:100%;height:100%;object-fit:cover}
+.frame{position:fixed;left:8%;right:8%;top:35%;height:22%;border:3px solid #06c167;border-radius:12px;box-shadow:0 0 0 100vmax #0006;pointer-events:none}
+.msg{position:fixed;top:0;left:0;right:0;padding:18px;text-align:center;font-size:17px;background:#0008;pointer-events:none}
+.st{position:fixed;left:0;right:0;bottom:96px;text-align:center;font-size:12px;color:#fffa;pointer-events:none}
+.ctl{position:fixed;bottom:30px;left:0;right:0;display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:10px}
+.ctl button{padding:13px 20px;border:0;border-radius:24px;background:#fff;color:#222;font-size:18px}
+.ctl .z{width:52px;height:52px;border-radius:26px;padding:0;font-size:24px;font-weight:700}
+#zv{min-width:44px;text-align:center;font-size:16px}
+.ctl .shot{background:#06c167;color:#fff;font-weight:700}
 </style></head><body>
-
-<div id="login"><h2>소비기한 관리</h2>
-<input id="lid" placeholder="아이디" autocapitalize="off"><input id="lpw" type="password" placeholder="비밀번호">
-<button onclick="doLogin()">로그인</button><div id="lmsg" style="color:#d32f2f"></div></div>
-
-<div id="app">
-<header><b id="title">소비기한</b><button id="setbtn" onclick="openSettings()" style="display:none">⚙ 설정</button><button onclick="load()">새로고침</button><button onclick="logout()">로그아웃</button></header>
-<input type="file" id="upfile" accept=".xlsx,.xls,.csv,.txt" style="display:none" onchange="handleUpload(this)">
-<input type="file" id="imfile" accept=".xlsx,.xls,.csv,.txt" style="display:none" onchange="handleItemImport(this)">
-<div class="bar">
-<div id="barbody" style="display:none">
-<div class="chips" id="folders"></div>
-<div class="chips" id="stats"></div>
-<div class="chips">
-  <span class="chip tool" onclick="exportXlsx()">📤 엑셀 내보내기</span>
-  <span class="chip tool" onclick="$('imfile').click()">📥 엑셀 불러오기</span>
-  <span class="chip tool" id="upbtn" style="display:none" onclick="$('upfile').click()">📋 상품목록 올리기</span>
+<video id="v" playsinline muted></video>
+<div class="frame"></div>
+<div class="msg" id="msg">바코드를 초록 상자 안에 맞춰 주세요<br><small>흐리면 폰을 15cm쯤 떼고 화면을 톡 터치 · 크기가 작으면 확대(+)</small></div>
+<div class="st" id="st"></div>
+<div class="ctl">
+  <button class="z" onclick="zoom(-0.5)">−</button><span id="zv">1x</span><button class="z" onclick="zoom(0.5)">+</button>
+  <button class="z" id="tb" style="display:none" onclick="torch()">💡</button>
+  <button class="shot" id="shot" style="display:none" onclick="shoot()">📸 촬영</button>
+  <button onclick="finish('')">취소</button>
 </div>
-</div>
-<div style="display:flex;gap:6px">
-  <div style="flex:1;position:relative;min-width:0">
-    <input id="q" placeholder="상품명·바코드·위치 검색" oninput="onSearch()" style="width:100%;padding-right:36px">
-    <span id="qx" onclick="clearSearch()" style="display:none;position:absolute;right:6px;top:50%;transform:translateY(-50%);width:26px;height:26px;line-height:26px;text-align:center;border-radius:13px;background:#bbb;color:#fff;font-size:14px">✕</span>
-  </div>
-  <button onclick="scanSearch()" style="flex:none;padding:0 14px;border:0;border-radius:8px;background:#06c167;color:#fff;font-size:14px;white-space:nowrap">📷 바코드</button>
-  <button id="tgl" onclick="toggleBar()" style="flex:none;max-width:150px;overflow:hidden;text-overflow:ellipsis;padding:0 12px;border:1px solid #bbb;border-radius:8px;background:#fff;color:#333;font-size:14px;white-space:nowrap">⚙ 필터 ▾</button>
-</div>
-</div>
-<div id="list"></div>
-<button class="fab" onclick="openForm()">+</button>
-<div class="foot"><select id="mv"></select><button onclick="moveSel()" id="mvb">이동</button><button class="del" onclick="delSel()">삭제</button></div>
-</div>
-
-<div class="modal" id="modal"><div class="sheet">
-<h3 id="mt">상품 등록</h3><input type="hidden" id="f_id"><input type="hidden" id="f_photo">
-<div id="f_folder_wrap"><label>업체(폴더)</label><select id="f_folder"></select></div>
-<label>바코드</label><div class="row"><input id="f_barcode" inputmode="numeric" oninput="bcInput()"><button class="sec" style="flex:none;padding:0 14px;border:0;border-radius:8px" onclick="scan()">스캔</button></div>
-<div class="sub" id="bcmsg"></div>
-<label>상품명</label><input id="f_name">
-<label>분류 (임박 기준일이 분류별로 달라요)</label><select id="f_cat"></select>
-<label class="ck2"><input type="checkbox" id="f_pog"> POG 상품</label>
-<label>소비기한 (숫자만 입력: 20270326)</label>
-<input id="f_dt" inputmode="numeric" placeholder="20270326" maxlength="8" oninput="dtInput()">
-<div class="row" style="margin-top:6px"><select id="f_y" onchange="selChange()"></select><select id="f_m" onchange="selChange()"></select><select id="f_d" onchange="selChange()"></select></div>
-<div id="dtmsg"></div>
-<div class="row"><div><label>가격</label><input id="f_price" type="number" inputmode="numeric"></div><div><label>위치</label><input id="f_loc" placeholder="예) 과자코너 7번 3층"></div></div>
-<label>사진 (선택)</label>
-<div class="row"><button class="sec" style="padding:12px;border:0;border-radius:8px;font-size:15px" onclick="takePhoto()">📷 사진 찍기</button><button class="sec" style="padding:12px;border:0;border-radius:8px;font-size:15px" onclick="$('f_file').click()">🖼 앨범에서</button></div>
-<input id="f_file" type="file" accept="image/*" style="display:none" onclick="saveDraft()" onchange="pickPhoto(this)">
-<img id="prev"><div class="sub" id="pmsg"></div>
-<div class="btns"><button class="sec" onclick="closeForm()">취소</button><button class="pri" onclick="save()">저장</button></div>
-</div></div>
-
-<div class="modal" id="lkmodal"><div class="sheet">
-<h3>엑셀 파일 링크</h3>
-<div class="sub">이 폰에서는 파일 바로 공유가 막혀 있어서 링크로 만들었어요. 링크를 복사해서 카카오톡 대화방에 붙여넣으면 상대방이 엑셀을 받을 수 있어요.</div>
-<input id="lkurl" readonly style="margin-top:10px">
-<div class="btns"><button class="sec" onclick="$('lkmodal').classList.remove('show')">닫기</button><button class="pri" onclick="copyLink()">링크 복사</button><button class="pri" onclick="shareLink()">공유</button></div>
-</div></div>
-<div class="modal" id="bcmodal" onclick="closeBc()" style="align-items:center;justify-content:center">
-  <div class="sheet" style="width:94%;max-width:520px;border-radius:16px;text-align:center" onclick="event.stopPropagation()">
-    <div id="bc_nm" style="font-weight:700;font-size:16px"></div>
-    <svg id="bc_svg" style="width:100%;height:auto;margin:14px 0"></svg>
-    <div class="sub" id="bc_msg"></div>
-    <div class="btns"><button class="sec" onclick="closeBc()">닫기</button></div>
-  </div>
-</div>
-
-<div class="modal" id="setmodal"><div class="sheet">
-<h3>직원 관리</h3>
-<div class="sub">직원 계정을 추가하거나 수정해요. 업체를 새로 입력하면 업체 목록에 자동으로 생겨요.</div>
-<button class="pri" style="width:100%;padding:12px;border:0;border-radius:8px;font-size:16px;margin-top:10px" onclick="editUser(-1)">＋ 직원 추가</button>
-<div id="ulist"></div>
-<div class="btns"><button class="sec" onclick="$('setmodal').classList.remove('show')">닫기</button></div>
-</div></div>
-
-<div class="modal" id="umodal"><div class="sheet">
-<h3 id="u_mt">직원 추가</h3><input type="hidden" id="u_old">
-<label>아이디 (로그인할 때 쓰는 이름 · 만든 뒤에는 수정 불가)</label><input id="u_id" autocapitalize="off" autocomplete="off">
-<label>비밀번호</label><input id="u_pw" autocomplete="off">
-<label>이름</label><input id="u_name">
-<label>권한</label><select id="u_role" onchange="roleChange()"><option value="user">직원 (자기 업체만 보기)</option><option value="admin">관리자 (전체)</option></select>
-<div id="u_fwrap"><label>업체</label><input id="u_folder" list="u_flist" placeholder="목록에서 고르거나 새로 입력"><datalist id="u_flist"></datalist></div>
-<div class="btns"><button class="sec" onclick="$('umodal').classList.remove('show')">취소</button><button class="pri" onclick="submitUser()">저장</button></div>
-<button id="u_del" onclick="removeUser()" style="display:none;width:100%;margin-top:10px;padding:12px;border:0;border-radius:8px;background:#d32f2f;color:#fff;font-size:15px">이 계정 삭제</button>
-</div></div>
-<div id="toast"></div>
-
 <script>
-// ★ 아래 '내아이디'를 본인 GitHub 아이디로 바꿔 주세요. (그대로 두면 처음 스캔할 때 주소를 물어보고 기억해요)
-const SCAN_URL='https://내아이디.github.io/scanner/scanner.html';
-const XLSX_MIME='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
-let A=null,ID='',PW='',items=[],folders=[],cats=[],catDays={},curFolder='전체',curStat='전체',pogOnly=false,photoData='',dateISO='';
-let shown=100,qTimer=null,scanMode='form',users=[],draftDone=false;
-const $=id=>document.getElementById(id);
-const S=v=>String(v==null?'':v).trim();
-const today=()=>{const d=new Date();return new Date(d.getFullYear(),d.getMonth(),d.getDate())};
-const dday=s=>s?Math.round((new Date(s+'T00:00:00')-today())/864e5):NaN;
-function stat(i){if(!i.date)return '여유';const d=dday(i.date);if(d<0)return '지남';const l=catDays[i.cat];return d<=(l===undefined?7:l)?'임박':'여유'}
-function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m]))}
-let tt=null;function toast(t,ms){const e=$('toast');e.textContent=t;e.style.display='block';clearTimeout(tt);tt=setTimeout(()=>e.style.display='none',ms||2500)}
+const msg=document.getElementById('msg'),v=document.getElementById('v'),zv=document.getElementById('zv'),
+      st=document.getElementById('st'),tb=document.getElementById('tb');
+const PHOTO=new URLSearchParams(location.search).get('mode')==='photo';   // ?mode=photo 이면 사진 촬영 모드
+if(PHOTO){
+  document.querySelector('.frame').style.display='none';
+  document.getElementById('shot').style.display='block';
+  document.getElementById('msg').innerHTML='상품이 잘 보이게 맞추고 촬영을 눌러 주세요<br><small>흐리면 화면을 톡 터치</small>';
+}
+let stream=null,track=null,done=false,zmin=1,zmax=1,zcur=1,hasZoom=false,hasTorch=false,torchOn=false,
+    canContinuous=false,lastFocus=0,focusTimer=null;
 
-window.onload=()=>{
-  const y=today().getFullYear();
-  $('f_y').innerHTML='<option value="">년</option>'+Array.from({length:8},(_,k)=>y-1+k).map(v=>`<option>${v}</option>`).join('');
-  $('f_m').innerHTML='<option value="">월</option>'+Array.from({length:12},(_,k)=>`<option value="${k+1}">${k+1}월</option>`).join('');
-  $('f_d').innerHTML='<option value="">일</option>'+Array.from({length:31},(_,k)=>`<option value="${k+1}">${k+1}일</option>`).join('');
-  const s=localStorage.getItem('cred');if(s){const c=JSON.parse(s);$('lid').value=c.id;$('lpw').value=c.pw;doLogin()}
-};
-function doLogin(){
-  ID=$('lid').value.trim();PW=$('lpw').value;
-  google.script.run.withSuccessHandler(r=>{
-    if(!r.ok){$('lmsg').textContent='아이디/비밀번호 확인';return}
-    localStorage.setItem('cred',JSON.stringify({id:ID,pw:PW}));
-    A=r.user;$('login').style.display='none';$('app').style.display='block';load();
-  }).withFailureHandler(e=>{$('lmsg').textContent='오류: '+e.message}).login(ID,PW);
-}
-function logout(){localStorage.removeItem('cred');location.reload()}
-function load(){
-  $('list').innerHTML='<div class="empty">불러오는 중…</div>';
-  google.script.run.withSuccessHandler(r=>{
-    if(!r.ok){logout();return}
-    A=r.user;items=r.items;folders=r.folders;cats=r.cats;catDays={};cats.forEach(c=>catDays[c.name]=c.days);
-    $('title').textContent=(A.role==='admin'?'전체 관리':A.folder)+' · '+A.name;
-    $('upbtn').style.display=A.role==='admin'?'':'none';
-    $('setbtn').style.display=A.role==='admin'?'':'none';
-    if(A.role!=='admin')curFolder=A.folder;
-    draw();
-    if(!draftDone){draftDone=true;restoreDraft()}
-  }).withFailureHandler(e=>{$('list').innerHTML='<div class="empty">오류: '+esc(e.message)+'</div>'}).getData(ID,PW);
-}
-function draw(){
-  const isA=A.role==='admin';
-  $('folders').innerHTML=isA?['전체',...folders].map(f=>`<span class="chip ${f===curFolder?'on':''}" onclick="curFolder='${f}';draw()">${f}</span>`).join(''):'';
-  $('folders').style.display=isA?'flex':'none';
-  $('mv').style.display=$('mvb').style.display=isA?'':'none';
-  $('mv').innerHTML=folders.map(f=>`<option>${f}</option>`).join('');
-  $('f_folder').innerHTML=folders.map(f=>`<option>${f}</option>`).join('');
-  $('f_cat').innerHTML=cats.map(c=>`<option value="${esc(c.name)}">${esc(c.name)} (${c.days}일 이내 임박)</option>`).join('');
-  $('f_folder_wrap').style.display=isA?'':'none';
-  const inF=items.filter(i=>curFolder==='전체'||i.folder===curFolder);
-  const c={임박:0,지남:0,여유:0};inF.forEach(i=>c[stat(i)]++);
-  const np=inF.filter(i=>i.pog).length;
-  $('stats').innerHTML=[['전체',inF.length,''],['임박',c.임박,'hot'],['지남',c.지남,'exp'],['여유',c.여유,'']]
-    .map(([s,n,h])=>`<span class="chip ${h&&n?h:''} ${s===curStat?'on':''}" onclick="curStat='${s}';draw()">${s==='임박'?'🔥 ':''}${s} ${n}</span>`).join('')
-    +`<span class="chip pog ${pogOnly?'on':''}" onclick="pogOnly=!pogOnly;draw()">🏷 POG ${np}</span>`;
-  updateTgl();
-  render();
-}
-function visibleItems(){
-  const q=$('q').value.trim().toLowerCase();
-  let a=items.filter(i=>(curFolder==='전체'||i.folder===curFolder)&&(!q||(i.name+i.barcode+i.loc).toLowerCase().includes(q)));
-  if(curStat!=='전체')a=a.filter(i=>stat(i)===curStat);
-  if(pogOnly)a=a.filter(i=>i.pog);
-  a.sort((x,y)=>(x.date||'9999')<(y.date||'9999')?-1:1);
-  return a;
-}
-function render(){
-  const a=visibleItems(),n=a.length;
-  $('list').innerHTML=n
-    ?a.slice(0,shown).map(card).join('')+(n>shown?`<div class="empty"><button class="pri" style="padding:12px 24px;border:0;border-radius:8px;font-size:15px" onclick="shown+=100;render()">더 보기 (${shown}/${n})</button></div>`:'')
-    :'<div class="empty">'+(curStat==='임박'?'임박 상품이 없습니다':'등록된 상품이 없습니다')+'</div>';
-}
-/* ---------- 상단 필터·도구 접기/펴기 ---------- */
-function updateTgl(){
-  const open=$('barbody').style.display!=='none',f=[];
-  if(A&&A.role==='admin'&&curFolder!=='전체')f.push(curFolder);
-  if(curStat!=='전체')f.push(curStat);
-  if(pogOnly)f.push('POG');
-  $('tgl').textContent='⚙ 필터'+(f.length?' · '+f.join('/'):'')+(open?' ▲':' ▾');
-  $('tgl').style.background=f.length?'#e8f5e9':(open?'#f1f3f5':'#fff');
-  $('tgl').style.borderColor=f.length?'#06c167':'#bbb';
-}
-function setBar(open){$('barbody').style.display=open?'block':'none';updateTgl()}
-function toggleBar(){
-  const open=$('barbody').style.display==='none';
-  setBar(open);
-  try{localStorage.setItem('barOpen',open?'1':'')}catch(e){}
-}
-function syncQx(){$('qx').style.display=$('q').value?'block':'none'}
-function onSearch(){syncQx();clearTimeout(qTimer);qTimer=setTimeout(()=>{shown=100;render()},250)}
-function clearSearch(){$('q').value='';syncQx();clearTimeout(qTimer);shown=100;render()}
-function card(i){
-  const s=stat(i),d=dday(i.date);
-  const nodate=!i.date;
-  const dtxt=nodate?'소비기한 입력 필요':d<0?(-d)+'일 지남':d===0?'오늘까지':d+'일 남음';
-  const cl=nodate?'nod':s==='지남'?'bad':s==='임박'?'soon':'ok';
-  const badge=(s==='임박'&&!nodate?'<span class="tag t1">임박</span>':s==='지남'?'<span class="tag t2">기한지남</span>':'')
-    +(nodate?'<span class="tag t4">날짜확인</span>':'')+(i.pog?'<span class="tag t3">POG</span>':'');
-  const img=i.photo?`<img loading="lazy" src="https://drive.google.com/thumbnail?id=${i.photo}&sz=w160">`:`<img alt="">`;
-  const fl=A.role==='admin'?`<span class="sub">[${esc(i.folder)}] </span>`:'';
-  const lim=catDays[i.cat];
-  const thumb=`<div class="th">${img}${i.barcode?`<button class="bcb" onclick="showBarcode('${i.id}')">▥ 바코드</button>`:''}</div>`;
-  return `<div class="card ${s==='임박'&&!nodate?'imm':s==='지남'?'exp':''}">${thumb}<div class="info">
-  <div class="dd ${cl}">${i.date||'-'} · ${dtxt}${badge}</div>
-  <div class="nm">${fl}${esc(i.name)}</div>
-  <div class="sub">${esc(i.barcode)}${i.cat?' · '+esc(i.cat)+(lim!==undefined?' ('+lim+'일)':''):''}</div>
-  <div>${esc(i.loc)}${i.price?' · '+Number(i.price).toLocaleString()+'원':''}</div>
-  <div class="who">수정: ${esc(i.editor||'시트에서 직접 입력')}${i.edited?' ('+esc(i.edited)+')':''}${i.creator&&i.creator!==i.editor?' · 등록: '+esc(i.creator):''}</div></div>
-  <input type="checkbox" class="ck" value="${i.id}"><button class="edit" onclick="openForm('${i.id}')">수정</button></div>`;
-}
-function sel(){return [...document.querySelectorAll('.ck:checked')].map(c=>c.value)}
-function delSel(){const s=sel();if(!s.length)return alert('선택된 상품이 없습니다');if(!confirm(s.length+'개 삭제할까요?'))return;
-  google.script.run.withSuccessHandler(load).deleteItems(ID,PW,s)}
-function moveSel(){const s=sel();if(!s.length)return alert('선택된 상품이 없습니다');
-  google.script.run.withSuccessHandler(load).moveItems(ID,PW,s,$('mv').value)}
-
-/* ---------- 소비기한 입력 (8자리 숫자 or 년/월/일 선택) ---------- */
-function applyISO(y,m,d,fillInput){
-  const dt=new Date(y,m-1,d);
-  if(dt.getFullYear()!==y||dt.getMonth()!==m-1||dt.getDate()!==d){dateISO='';$('dtmsg').style.color='#d32f2f';$('dtmsg').textContent='없는 날짜예요';return}
-  const p=n=>String(n).padStart(2,'0');
-  dateISO=y+'-'+p(m)+'-'+p(d);
-  $('f_y').value=y;$('f_m').value=m;$('f_d').value=d;
-  if(fillInput)$('f_dt').value=''+y+p(m)+p(d);
-  const n=dday(dateISO);
-  $('dtmsg').style.color=n<0?'#555':'#2e7d32';
-  $('dtmsg').textContent=dateISO+' ('+'일월화수목금토'[dt.getDay()]+') · '+(n<0?(-n)+'일 지남':n===0?'오늘까지':n+'일 남음');
-}
-function dtInput(){
-  let s=$('f_dt').value.replace(/\D/g,'');$('f_dt').value=s;
-  if(s.length===6)s='20'+s;
-  if(s.length===8)applyISO(+s.slice(0,4),+s.slice(4,6),+s.slice(6),true);
-  else{dateISO='';$('dtmsg').textContent=''}
-}
-function selChange(){
-  const y=+$('f_y').value,m=+$('f_m').value;let d=+$('f_d').value;
-  if(!y||!m||!d){dateISO='';return}
-  d=Math.min(d,new Date(y,m,0).getDate());
-  applyISO(y,m,d,true);
-}
-function setDate(iso){
-  dateISO='';$('f_dt').value='';$('f_y').value='';$('f_m').value='';$('f_d').value='';$('dtmsg').textContent='';
-  if(iso){const [y,m,d]=iso.split('-').map(Number);applyISO(y,m,d,true)}
+function finish(code){
+  if(done)return;done=true;
+  clearTimeout(focusTimer);
+  if(stream)stream.getTracks().forEach(t=>t.stop());
+  if(code){
+    if(navigator.vibrate)navigator.vibrate(120);
+    if(window.opener)window.opener.postMessage({type:'barcode',code:code},'*');
+  }
+  window.close();
+  setTimeout(()=>{if(code)msg.textContent='인식됨: '+code+' (뒤로 가기를 눌러 주세요)'},300);
 }
 
-/* ---------- 바코드 → 상품명 불러오기 ---------- */
-let bcTimer=null;
-function bcInput(){clearTimeout(bcTimer);$('bcmsg').textContent='';
-  const c=$('f_barcode').value.trim();if(c.length<8)return;
-  bcTimer=setTimeout(()=>lookup(c),400)}
-function lookup(c){
-  $('bcmsg').textContent='상품목록 찾는 중…';
-  google.script.run.withSuccessHandler(r=>{
-    if(!r||!r.ok||!r.found){$('bcmsg').textContent='상품목록에 없는 바코드예요. 직접 입력해 주세요.';return}
-    if(!$('f_name').value)$('f_name').value=r.name||'';
-    if(r.cat&&catDays[r.cat]!==undefined)$('f_cat').value=r.cat;
-    if(!$('f_loc').value)$('f_loc').value=r.loc||'';
-    if(!$('f_price').value&&r.price)$('f_price').value=r.price;
-    if(r.pog)$('f_pog').checked=true;
-    $('bcmsg').textContent='✔ 상품목록에서 불러왔어요'+(r.pog?' (POG 상품)':'');
-  }).withFailureHandler(()=>{$('bcmsg').textContent=''}).findProduct(ID,PW,c);
+// 화면 아래 작은 글씨: 실제 적용된 해상도·초점·줌 (흐릴 때 원인 확인용)
+function status(){
+  if(!track)return;
+  const s=track.getSettings?track.getSettings():{};
+  st.textContent=[
+    s.width&&s.height?s.width+'×'+s.height:'',
+    canContinuous?'연속초점':'초점 제어불가',
+    hasZoom?'줌 '+(Math.round(zcur*10)/10)+'x':''
+  ].filter(Boolean).join(' · ');
 }
 
-function openForm(id){
-  const i=id?items.find(x=>x.id===id):null;photoData='';
-  $('mt').textContent=i?'상품 수정':'상품 등록';
-  $('f_id').value=i?i.id:'';$('f_photo').value=i?i.photo:'';
-  $('f_folder').value=i?i.folder:(curFolder!=='전체'?curFolder:folders[0]);
-  $('f_barcode').value=i?i.barcode:'';$('f_name').value=i?i.name:'';
-  if(cats.length)$('f_cat').value=i&&i.cat?i.cat:cats[0].name;
-  $('f_pog').checked=!!(i&&i.pog);
-  $('f_price').value=i?i.price:'';$('f_loc').value=i?i.loc:'';$('bcmsg').textContent='';
-  setDate(i?i.date:'');
-  $('f_file').value='';$('pmsg').textContent='';
-  $('prev').style.display=i&&i.photo?'block':'none';if(i&&i.photo)$('prev').src='https://drive.google.com/thumbnail?id='+i.photo+'&sz=w160';
-  $('modal').classList.add('show');
-}
-function closeForm(){$('modal').classList.remove('show');clearDraft()}
-async function pickPhoto(inp){
-  const f=inp.files[0];if(!f)return;
-  $('pmsg').textContent='사진 줄이는 중…';
-  const W=480;let url='';
+// 초점 다시 잡기: 한 번 맞추고(single-shot) 곧바로 연속 초점으로 복귀
+async function refocus(){
+  if(!track||done)return;
+  lastFocus=Date.now();
+  clearTimeout(focusTimer);
   try{
-    let src=null,w=0,h=0;
-    if(window.createImageBitmap){   // 큰 원본을 메모리에 다 펼치지 않고 작게 줄여서 읽음
-      try{src=await createImageBitmap(f,{resizeWidth:W,resizeQuality:'medium'});w=src.width;h=src.height}catch(e){src=null}
-    }
-    if(!src){
-      url=URL.createObjectURL(f);
-      src=new Image();
-      await new Promise((ok,no)=>{src.onload=ok;src.onerror=no;src.src=url});
-      w=Math.min(W,src.naturalWidth);h=Math.round(src.naturalHeight*w/src.naturalWidth);
-    }
-    const c=document.createElement('canvas');c.width=w;c.height=h;
-    c.getContext('2d').drawImage(src,0,0,w,h);
-    if(src.close)src.close();
-    photoData=c.toDataURL('image/jpeg',0.6);
-    c.width=c.height=0;
-    $('prev').src=photoData;$('prev').style.display='block';
-    $('pmsg').textContent='사진 용량 약 '+Math.round(photoData.length*0.75/1024)+'KB';
+    await track.applyConstraints({advanced:[{focusMode:'single-shot'}]});
+    focusTimer=setTimeout(()=>track.applyConstraints({advanced:[{focusMode:'continuous'}]}).catch(()=>{}),1000);
   }catch(e){
-    photoData='';$('pmsg').textContent='사진을 처리하지 못했어요. 다시 찍어 주세요.';
-  }finally{
-    if(url)URL.revokeObjectURL(url);
-    inp.value='';
+    try{await track.applyConstraints({advanced:[{focusMode:'continuous'}]})}catch(e2){}
   }
 }
+v.addEventListener('click',refocus);
 
-/* ---------- 사진 찍는 중 화면이 다시 열려도 입력 내용 복구 ---------- */
-const DRAFT='formDraft';
-function saveDraft(){
-  try{localStorage.setItem(DRAFT,JSON.stringify({t:Date.now(),id:$('f_id').value,folder:$('f_folder').value,barcode:$('f_barcode').value,
-    name:$('f_name').value,cat:$('f_cat').value,pog:$('f_pog').checked,dt:$('f_dt').value,price:$('f_price').value,loc:$('f_loc').value}))}catch(e){}
-}
-function clearDraft(){try{localStorage.removeItem(DRAFT)}catch(e){}}
-function restoreDraft(){
-  let d=null;try{d=JSON.parse(localStorage.getItem(DRAFT)||'null')}catch(e){}
-  if(!d)return;
-  if(Date.now()-d.t>30*60*1000){clearDraft();return}
-  openForm(d.id||undefined);
-  if(A.role==='admin'&&d.folder)$('f_folder').value=d.folder;
-  $('f_barcode').value=d.barcode||'';$('f_name').value=d.name||'';
-  if(d.cat)$('f_cat').value=d.cat;
-  $('f_pog').checked=!!d.pog;$('f_price').value=d.price||'';$('f_loc').value=d.loc||'';
-  if(d.dt){$('f_dt').value=d.dt;dtInput()}
-  toast('사진 찍는 중에 화면이 다시 열려서 입력하던 내용을 복구했어요. 사진은 다시 선택해 주세요.',6000);
-}
-function save(){
-  if(!$('f_name').value)return alert('상품명을 입력해 주세요');
-  if(!dateISO)return alert('소비기한을 올바르게 입력해 주세요 (예: 20270326)');
-  const it={id:$('f_id').value||Math.random().toString(36).slice(2,10),folder:$('f_folder').value,barcode:$('f_barcode').value.trim(),name:$('f_name').value,date:dateISO,
-    cat:$('f_cat').value,pog:$('f_pog').checked,price:$('f_price').value,loc:$('f_loc').value,photo:$('f_photo').value,photoData:photoData};
-  photoData='';
-  closeForm();
-  // 화면 먼저 바꾸고, 서버 저장은 뒤에서 진행
-  const k=items.findIndex(x=>x.id===it.id),o=k>=0?items[k]:{};
-  const local={id:it.id,folder:A.role==='admin'?it.folder:A.folder,name:it.name,barcode:it.barcode,date:it.date,cat:it.cat,
-    loc:it.loc,price:Number(it.price)||0,photo:o.photo||'',creator:o.creator||A.name,editor:A.name,edited:'저장 중…',pog:it.pog};
-  if(k>=0)items[k]=local;else items.unshift(local);
-  draw();
-  google.script.run.withSuccessHandler(r=>{
-    if(!r.ok){alert(r.msg||'저장 실패');load();return}
-    const j=items.findIndex(x=>x.id===r.item.id);
-    if(j>=0)items[j]=r.item;
-    draw();
-  }).withFailureHandler(e=>{alert('저장 실패: '+e.message);load()}).saveItem(ID,PW,it);
+async function zoom(d){
+  if(!hasZoom)return;
+  zcur=Math.min(zmax,Math.max(zmin,zcur+d));
+  try{await track.applyConstraints({advanced:[{zoom:zcur}]})}catch(e){}
+  zv.textContent=(Math.round(zcur*10)/10)+'x';
+  status();
+  if(d)refocus(); // 줌을 바꾸면 초점이 풀리는 기기가 많아서 다시 맞춤
 }
 
-/* ---------- 바코드 스캔 (별도 창) ---------- */
-function scanUrl(){
-  if(!SCAN_URL.includes('내아이디'))return SCAN_URL;
-  let u='';try{u=localStorage.getItem('scanUrl')||''}catch(e){}
-  if(!u){
-    u=(prompt('스캐너 주소를 한 번만 입력해 주세요\n예) https://아이디.github.io/scanner/scanner.html')||'').trim();
-    if(!u)return '';
-    try{localStorage.setItem('scanUrl',u)}catch(e){}
-  }
-  return u;
-}
-function openScanner(q){
-  const u=scanUrl();if(!u)return;
-  const w=window.open(q?u+(u.includes('?')?'&':'?')+q:u,'scan');if(!w)alert('팝업이 차단됐어요. 팝업을 허용해 주세요.')
-}
-function takePhoto(){saveDraft();openScanner('mode=photo')}   // 카메라 앱 대신 스캐너 창에서 촬영
-function setPhoto(d){
-  if(!d||String(d).indexOf('data:image/')!==0)return;
-  photoData=d;$('prev').src=d;$('prev').style.display='block';
-  $('pmsg').textContent='사진 용량 약 '+Math.round(d.length*0.75/1024)+'KB';
-}
-function scan(){scanMode='form';openScanner()}
-function scanSearch(){scanMode='search';openScanner()}
-window.addEventListener('message',e=>{
-  if(e.data&&e.data.type==='photo'){window.focus();setPhoto(e.data.data);return}
-  if(e.data&&e.data.type==='barcode'){
-    window.focus();
-    if(scanMode==='search'){barcodeSearch(e.data.code);return}
-    $('f_barcode').value=e.data.code;lookup(e.data.code)
-  }
-});
-function barcodeSearch(code){
-  code=S(code);
-  curStat='전체';pogOnly=false;if(A.role==='admin')curFolder='전체';
-  $('q').value=code.replace(/^0+/,'');syncQx();shown=100;
-  draw();
-  const n=visibleItems().length;
-  toast(n?`바코드 ${code} · ${n}건 찾았어요`:`바코드 ${code} · 등록된 상품이 없어요`,3000);
+// 사진 촬영: 화면의 현재 모습을 작게 줄여서 index 화면으로 보냄 (카메라 앱을 쓰지 않아 메모리를 적게 씀)
+function shoot(){
+  if(done||!v.videoWidth)return;
+  const k=Math.min(1,720/Math.max(v.videoWidth,v.videoHeight));
+  const W=Math.round(v.videoWidth*k),H=Math.round(v.videoHeight*k);
+  const c=document.createElement('canvas');c.width=W;c.height=H;
+  c.getContext('2d').drawImage(v,0,0,W,H);
+  const data=c.toDataURL('image/jpeg',0.65);
+  done=true;clearTimeout(focusTimer);
+  if(stream)stream.getTracks().forEach(t=>t.stop());
+  if(navigator.vibrate)navigator.vibrate(80);
+  if(window.opener)window.opener.postMessage({type:'photo',data:data},'*');
+  window.close();
+  setTimeout(()=>{msg.textContent='촬영됨 (뒤로 가기를 눌러 주세요)'},300);
 }
 
-/* ---------- 상품 바코드 이미지 (POS에서 찍기) ---------- */
-function showBarcode(id){
-  const i=items.find(x=>x.id===id);if(!i||!i.barcode)return;
-  if(typeof JsBarcode==='undefined')return alert('바코드 라이브러리를 불러오지 못했어요. 인터넷 연결을 확인해 주세요.');
-  const code=String(i.barcode).replace(/\s/g,'');
-  const svg=$('bc_svg');svg.innerHTML='';
-  $('bc_nm').textContent=i.name;$('bc_msg').textContent='';
-  const fmt=/^\d{13}$/.test(code)?'EAN13':/^\d{8}$/.test(code)?'EAN8':/^\d{12}$/.test(code)?'UPC':'CODE128';
-  const opt={displayValue:true,fontSize:22,margin:10,height:120,width:2,background:'#fff',lineColor:'#000'};
-  try{JsBarcode(svg,code,{...opt,format:fmt})}
-  catch(e){
-    try{JsBarcode(svg,code,{...opt,format:'CODE128'});if(fmt!=='CODE128')$('bc_msg').textContent='체크숫자가 맞지 않아 CODE128로 표시했어요. POS에서 안 읽힐 수 있어요.'}
-    catch(e2){alert('바코드 이미지를 만들 수 없는 값이에요: '+code);return}
-  }
-  $('bcmodal').classList.add('show');
-}
-function closeBc(){$('bcmodal').classList.remove('show')}
-
-/* ---------- 직원 관리 (관리자) ---------- */
-function openSettings(){
-  $('setmodal').classList.add('show');
-  $('ulist').innerHTML='<div class="empty">불러오는 중…</div>';
-  google.script.run.withSuccessHandler(r=>{
-    if(!r.ok){$('ulist').innerHTML='<div class="empty">권한이 없어요</div>';return}
-    users=r.users;drawUsers();
-  }).withFailureHandler(e=>{$('ulist').innerHTML='<div class="empty">오류: '+esc(e.message)+'</div>'}).getUsers(ID,PW);
-}
-function drawUsers(){
-  $('ulist').innerHTML=users.map((u,k)=>`<div class="urow"><div><b>${esc(u.name)}</b> <span class="sub">${esc(u.id)} · ${u.role==='admin'?'관리자':esc(u.folder)}</span><div class="sub">비밀번호 ${esc(u.pw)}</div></div><button onclick="editUser(${k})">수정</button></div>`).join('')||'<div class="empty">직원이 없어요</div>';
-}
-function roleChange(){$('u_fwrap').style.display=$('u_role').value==='admin'?'none':''}
-function editUser(k){
-  const u=k>=0?users[k]:{id:'',pw:'',name:'',folder:'',role:'user'};
-  $('u_mt').textContent=k>=0?'직원 수정':'직원 추가';
-  $('u_old').value=k>=0?u.id:'';
-  $('u_id').value=u.id;$('u_id').readOnly=k>=0;
-  $('u_pw').value=u.pw;$('u_name').value=u.name;
-  $('u_folder').value=u.role==='admin'?'':u.folder;
-  $('u_flist').innerHTML=folders.map(f=>`<option value="${esc(f)}">`).join('');
-  $('u_role').value=u.role;roleChange();
-  $('u_del').style.display=(k>=0&&u.id!==ID)?'':'none';
-  $('umodal').classList.add('show');
-}
-function submitUser(){
-  const u={old:$('u_old').value,id:$('u_id').value.trim(),pw:$('u_pw').value.trim(),name:$('u_name').value.trim(),folder:$('u_folder').value.trim(),role:$('u_role').value};
-  if(!u.id||!u.pw||!u.name)return alert('아이디, 비밀번호, 이름을 입력해 주세요');
-  if(u.role!=='admin'&&!u.folder)return alert('업체를 입력해 주세요');
-  google.script.run.withSuccessHandler(r=>{
-    if(!r.ok){alert(r.msg||'저장 실패');return}
-    if(u.old&&u.old===ID&&u.pw!==PW){PW=u.pw;localStorage.setItem('cred',JSON.stringify({id:ID,pw:PW}))}
-    $('umodal').classList.remove('show');toast('저장했어요');
-    users=r.users;drawUsers();
-    if(u.role!=='admin'&&u.folder&&!folders.includes(u.folder)){folders.push(u.folder);draw()}
-  }).withFailureHandler(e=>alert('오류: '+e.message)).saveUser(ID,PW,u);
-}
-function removeUser(){
-  const id=$('u_old').value;
-  if(!confirm(id+' 계정을 삭제할까요?\n등록된 상품은 그대로 남아요.'))return;
-  google.script.run.withSuccessHandler(r=>{
-    if(!r.ok){alert(r.msg||'삭제 실패');return}
-    $('umodal').classList.remove('show');users=r.users;drawUsers();toast('삭제했어요');
-  }).withFailureHandler(e=>alert('오류: '+e.message)).deleteUser(ID,PW,id);
+async function torch(){
+  if(!hasTorch)return;
+  torchOn=!torchOn;
+  try{await track.applyConstraints({advanced:[{torch:torchOn}]})}catch(e){torchOn=!torchOn}
+  tb.style.background=torchOn?'#ffe082':'#fff';
 }
 
-/* ---------- 엑셀 공통 ---------- */
-async function readRows(f){
-  const buf=await f.arrayBuffer();let wb;
-  if(/\.(csv|txt)$/i.test(f.name)){
-    let t=new TextDecoder('utf-8').decode(buf);
-    if(t.includes('\uFFFD'))t=new TextDecoder('euc-kr').decode(buf);
-    wb=XLSX.read(t,{type:'string',raw:true});
-  }else wb=XLSX.read(buf,{type:'array'});
-  return XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,raw:true,defval:''});
-}
-function dateCell(v){
-  if(typeof v==='number'){
-    if(v>=10000000)return String(v);
-    const p=XLSX.SSF.parse_date_code(v);return p?p.y+'-'+p.m+'-'+p.d:'';
-  }
-  return S(v);
-}
-const hdr=rows=>rows[0].map(x=>S(x).replace(/\s/g,'').toLowerCase());
-const findCol=(h,names,exact)=>h.findIndex(x=>names.some(n=>exact?x===n:x.includes(n)));
-
-/* ---------- 엑셀 내보내기 (카카오톡 공유) ---------- */
-function b64(u8){let s='';const C=0x8000;for(let i=0;i<u8.length;i+=C)s+=String.fromCharCode.apply(null,u8.subarray(i,i+C));return btoa(s)}
-async function exportXlsx(){
-  const list=visibleItems();
-  if(!list.length)return alert('내보낼 상품이 없어요. (지금 화면에 보이는 목록이 내보내져요)');
-  const head=['ID','업체','상품명','바코드','소비기한','분류','위치','가격','POG','등록자','수정자','수정일시'];
-  const aoa=[head,...list.map(i=>[i.id,i.folder,i.name,i.barcode,i.date,i.cat,i.loc,Number(i.price)||0,i.pog?'Y':'',i.creator,i.editor,i.edited])];
-  const ws=XLSX.utils.aoa_to_sheet(aoa);
-  ws['!cols']=[8,10,26,15,12,10,16,8,6,10,10,16].map(w=>({wch:w}));
-  const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'소비기한');
-  const out=XLSX.write(wb,{bookType:'xlsx',type:'array'});
-  const t=new Date(),p=n=>String(n).padStart(2,'0');
-  const name='소비기한_'+t.getFullYear()+p(t.getMonth()+1)+p(t.getDate())+'_'+p(t.getHours())+p(t.getMinutes())+'.xlsx';
-  const file=new File([out],name,{type:XLSX_MIME});
-  if(navigator.canShare&&navigator.canShare({files:[file]})){
-    try{await navigator.share({files:[file],title:'소비기한 목록'});return}
-    catch(e){if(e&&e.name==='AbortError')return}
-  }
-  toast('엑셀 파일 만드는 중…',6000);
-  google.script.run.withSuccessHandler(r=>{
-    if(!r.ok)return alert('저장 실패');
-    $('lkurl').value=r.url;$('lkmodal').classList.add('show');
-  }).withFailureHandler(e=>alert('오류: '+e.message)).saveExport(ID,PW,b64(new Uint8Array(out)),name);
-}
-function copyLink(){
-  const e=$('lkurl');e.select();e.setSelectionRange(0,9999);
-  let ok=false;try{ok=document.execCommand('copy')}catch(x){}
-  if(!ok&&navigator.clipboard)navigator.clipboard.writeText(e.value).then(()=>toast('복사됐어요'),()=>{});
-  else toast(ok?'복사됐어요':'링크를 길게 눌러 복사해 주세요');
-}
-async function shareLink(){
-  try{await navigator.share({title:'소비기한 엑셀',url:$('lkurl').value})}
-  catch(e){if(!e||e.name!=='AbortError')alert('공유가 막혀 있어요. "링크 복사"를 눌러 카톡에 붙여넣어 주세요.')}
-}
-
-/* ---------- 엑셀 불러오기 (등록 상품) ---------- */
-async function handleItemImport(inp){
-  const f=inp.files[0];if(!f)return;inp.value='';
+async function start(){
+  if(!PHOTO&&!('BarcodeDetector' in window)){msg.textContent='이 기기는 바코드 스캔을 지원하지 않아요';return}
   try{
-    const rows=await readRows(f);
-    if(rows.length<2)return alert('내용이 없는 파일이에요');
-    const h=hdr(rows);
-    const ci={id:findCol(h,['id'],true),folder:findCol(h,['업체','폴더']),name:findCol(h,['상품명','품명']),
-      bc:findCol(h,['바코드','상품코드','코드']),dt:findCol(h,['소비기한','유통기한','기한','날짜']),
-      cat:findCol(h,['분류','카테고리']),loc:findCol(h,['위치','진열']),price:findCol(h,['가격','판매가']),pog:findCol(h,['pog'])};
-    if(ci.name<0||ci.dt<0)return alert('첫 줄에 "상품명"과 "소비기한" 제목이 있어야 해요. 내보내기로 만든 엑셀 파일을 그대로 쓰면 돼요.');
-    const g=(r,k)=>ci[k]>=0?r[ci[k]]:'';
-    const out=rows.slice(1).map(r=>[S(g(r,'id')),S(g(r,'folder')),S(g(r,'name')),S(g(r,'bc')).replace(/\.0+$/,''),
-      dateCell(g(r,'dt')),S(g(r,'cat')),S(g(r,'loc')),Number(String(g(r,'price')).replace(/[^\d.]/g,''))||0,S(g(r,'pog'))]).filter(r=>r[2]);
-    if(!out.length)return alert('불러올 상품이 없어요');
-    if(!confirm(out.length+'개 상품을 불러올까요?\n(ID가 같은 상품은 수정되고, 없는 상품은 새로 추가돼요)'))return;
-    const N=300;let pos=0,add=0,upd=0,skip=0;
-    const next=()=>{
-      if(pos>=out.length){alert('불러오기 완료\n추가 '+add+'개 · 수정 '+upd+'개 · 건너뜀 '+skip+'개 (상품명/소비기한이 없거나 권한이 없는 줄)');load();return}
-      const part=out.slice(pos,pos+N);pos+=N;
-      $('list').innerHTML='<div class="empty">엑셀 불러오는 중… '+Math.min(pos,out.length)+' / '+out.length+'</div>';
-      google.script.run.withSuccessHandler(r=>{
-        if(!r.ok){alert('불러오기 실패');load();return}
-        add+=r.add;upd+=r.upd;skip+=r.skip;next();
-      }).withFailureHandler(e=>{alert('오류: '+e.message);load()}).importItems(ID,PW,part);
-    };
-    next();
-  }catch(e){alert('파일을 읽지 못했어요: '+e.message)}
-}
+    stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080},frameRate:{ideal:30}}});
+  }catch(e){msg.textContent='카메라 권한을 허용해 주세요';return}
+  track=stream.getVideoTracks()[0];
+  v.srcObject=stream;await v.play();
+  const cap=track.getCapabilities?track.getCapabilities():{};
+  canContinuous=!!(cap.focusMode&&cap.focusMode.includes('continuous'));
+  if(canContinuous){try{await track.applyConstraints({advanced:[{focusMode:'continuous'}]})}catch(e){}}
+  if(cap.torch){hasTorch=true;tb.style.display='block'}
+  if(cap.zoom){
+    hasZoom=true;zmin=cap.zoom.min;zmax=cap.zoom.max;
+    zcur=Math.min(zmax,Math.max(zmin,PHOTO?1:2.5));
+    await zoom(0);
+  }else{zv.textContent='-'}
+  status();
+  setTimeout(refocus,400);
 
-/* ---------- 상품목록 업로드 (관리자) ---------- */
-async function handleUpload(inp){
-  const f=inp.files[0];if(!f)return;inp.value='';
-  try{
-    const rows=await readRows(f);
-    if(rows.length<2)return alert('내용이 없는 파일이에요');
-    const h=hdr(rows);
-    let cb=findCol(h,['바코드','상품코드','코드','barcode']),cn=findCol(h,['상품명','품명','이름','name']);
-    const cc=findCol(h,['분류','카테고리','구분']),cl=findCol(h,['위치','진열']),cp=findCol(h,['가격','판매가','단가']),cg=findCol(h,['pog']);
-    if(cb<0)cb=0;if(cn<0)cn=1;
-    const out=[];
-    rows.slice(1).forEach(r=>{
-      const code=S(r[cb]).replace(/\.0+$/,'');
-      if(!code)return;
-      out.push([code,S(r[cn]),cc>=0?S(r[cc]):'',cl>=0?S(r[cl]):'',cp>=0?(Number(String(r[cp]).replace(/[^\d.]/g,''))||''):'',cg>=0?S(r[cg]):'']);
-    });
-    if(!out.length)return alert('바코드를 찾지 못했어요. 첫 줄에 "바코드", "상품명" 제목이 있는지 확인해 주세요.');
-    const rep=confirm(out.length+'개 상품을 올립니다.\n\n[확인] 기존 상품목록을 지우고 새로 올리기\n[취소] 기존 목록 뒤에 추가하기');
-    const N=500;let pos=0;
-    const next=first=>{
-      if(pos>=out.length&&!first){alert('상품목록 '+out.length+'개 업로드 완료');load();return}
-      const part=out.slice(pos,pos+N);pos+=N;
-      $('list').innerHTML='<div class="empty">상품목록 올리는 중… '+Math.min(pos,out.length)+' / '+out.length+'</div>';
-      google.script.run.withSuccessHandler(r=>{if(!r.ok){alert('업로드 실패 (관리자만 가능)');load();return}next(false)})
-        .withFailureHandler(e=>{alert('오류: '+e.message);load()}).importProducts(ID,PW,part,first&&rep);
-    };
-    next(true);
-  }catch(e){alert('파일을 읽지 못했어요: '+e.message)}
+  if(PHOTO)return;   // 사진 모드는 바코드 인식을 하지 않음
+  const det=new BarcodeDetector({formats:['ean_13','ean_8','upc_a','upc_e','code_128']});
+  const loop=async()=>{
+    if(done)return;
+    try{const r=await det.detect(v);if(r.length){finish(r[0].rawValue);return}}catch(e){}
+    // 3.5초 동안 인식이 안 되면 자동으로 초점을 다시 잡음
+    if(Date.now()-lastFocus>3500)refocus();
+    setTimeout(loop,120);
+  };loop();
 }
-try{setBar(localStorage.getItem('barOpen')==='1')}catch(e){setBar(false)}
+start();
 </script></body></html>
